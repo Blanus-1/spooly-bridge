@@ -24,6 +24,7 @@ class BridgeConfig:
     moonraker_url: str = "http://localhost:7125"
     spooly_url: str = "https://spooly.eu/api"
     intervall: int = 60  # Sekunden zwischen Sync-Zyklen
+    printer_id: Optional[str] = None  # vom Server beim Heartbeat vergeben
 
 
 def lade_config(pfad: str) -> BridgeConfig:
@@ -36,6 +37,7 @@ def lade_config(pfad: str) -> BridgeConfig:
             moonraker_url=daten.get("moonraker_url", "http://localhost:7125"),
             spooly_url=daten.get("spooly_url", "https://spooly.eu/api"),
             intervall=daten.get("intervall", 60),
+            printer_id=daten.get("printer_id"),
         )
     except FileNotFoundError:
         return BridgeConfig()

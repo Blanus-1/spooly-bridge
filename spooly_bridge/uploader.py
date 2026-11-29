@@ -31,6 +31,8 @@ class SpoolyUploader:
         # HTTP-Status der letzten Anfrage (None = keine Antwort), fuer den
         # Adresswechsel bei 401 im Heartbeat
         self.letzter_status = None
+        # Drucker-ID, die Spooly im Heartbeat vergibt (mehrere Bridges je Konto)
+        self.drucker_id = None
 
         # HTTPS erzwingen fuer Produktiv-URLs (API-Key wird im Body gesendet!)
         if "spooly.eu" in self.basis_url and not self.basis_url.startswith("https://"):
@@ -115,7 +117,7 @@ class SpoolyUploader:
         payload = {
             "bridge_api_key": self.api_key,
             "printer_name": drucker_name,
-            "printer_id": drucker_id,
+            "printer_id": drucker_id or self.drucker_id,
             "firmware_version": firmware,
             "bridge_version": __version__,
         }
@@ -152,7 +154,7 @@ class SpoolyUploader:
         ergebnis = self._post("/klipper/push/jobs", {
             "bridge_api_key": self.api_key,
             "printer_name": drucker_name,
-            "printer_id": drucker_id,
+            "printer_id": drucker_id or self.drucker_id,
             "firmware_version": firmware,
             "jobs": jobs,
         })
@@ -174,7 +176,7 @@ class SpoolyUploader:
         """
         return self._post("/klipper/push/live", {
             "bridge_api_key": self.api_key,
-            "printer_id": drucker_id,
+            "printer_id": drucker_id or self.drucker_id,
             "status": status,
             "estimated_time": estimated_time,
             "cover": cover,

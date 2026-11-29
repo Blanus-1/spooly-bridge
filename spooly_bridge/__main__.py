@@ -129,6 +129,7 @@ def main():
     # Komponenten initialisieren
     poller = MoonrakerPoller(config.moonraker_url)
     uploader = SpoolyUploader(config.spooly_url, config.api_key)
+    uploader.drucker_id = config.printer_id
 
     log.info("Spooly Bridge v%s gestartet", __version__)
     log.info("  Moonraker:  %s", config.moonraker_url)
@@ -642,6 +643,14 @@ def _sende_heartbeat(poller, uploader, log, config_pfad=None):
     ergebnis = senden()
     if ergebnis is None and uploader.letzter_status == 401:
         ergebnis = _spooly_umzug(uploader, senden, config_pfad, log)
+
+    neue_id = ergebnis.get("printer_id") if ergebnis else None
+    if isinstance(neue_id, str) and neue_id and neue_id != uploader.drucker_id:
+        uploader.drucker_id = neue_id
+        if config_pfad:
+            config = lade_config(config_pfad)
+            config.printer_id = neue_id
+            speichere_config(config, config_pfad)
 
     if ergebnis and ergebnis.get("force_reimport"):
         log.info("Re-Import von Spooly angefordert - lokalen Cache geleert")
