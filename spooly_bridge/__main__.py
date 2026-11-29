@@ -1346,6 +1346,8 @@ def _install(config, log, config_pfad):
     # -- Schritt 2: Spooly-Verbindung testen -------------
     print("[2/4] Spooly-Verbindung testen...")
     uploader = SpoolyUploader(config.spooly_url, config.api_key)
+    # Mit ID und Adresse, sonst landet der Test bei mehreren Bridges im Drucker der ersten
+    uploader.drucker_id = config.printer_id
     spooly_ok = False
     installer_erreichbar, installer_klippy = poller.erreichbarkeit()
     heartbeat = uploader.heartbeat(
@@ -1355,6 +1357,7 @@ def _install(config, log, config_pfad):
         moonraker_url=poller.basis_url,
         moonraker_erreichbar=installer_erreichbar,
         klippy_zustand=installer_klippy,
+        lan_ip=_lan_ip(),
     )
     if heartbeat and heartbeat.get("success"):
         spooly_ok = True
