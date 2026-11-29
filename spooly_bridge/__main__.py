@@ -385,6 +385,21 @@ def _naechster_backoff_delay(aktueller_delay: int, max_delay: int = RECONNECT_MA
     return min(aktueller_delay * 2, max_delay)
 
 
+HEARTBEAT_PAUSE_FEHLER = 60          # Spooly kurz weg: in einer Minute nochmal
+HEARTBEAT_PAUSE_ABGELEHNT = 30 * 60  # Key abgelehnt (401): kommt nicht von selbst zurück
+
+
+def _heartbeat_takt(jetzt: float, ok: bool, status, intervall: int) -> float:
+    """Zeitpunkt, ab dem der Heartbeat-Takt weiterzählt.
+
+    Ohne Pause nach einem Fehlschlag kam der nächste Versuch schon in der
+    nächsten Schleifenrunde, mit abgelehntem Key also jede Sekunde."""
+    if ok:
+        return jetzt
+    pause = HEARTBEAT_PAUSE_ABGELEHNT if status == 401 else HEARTBEAT_PAUSE_FEHLER
+    return jetzt - intervall + pause
+
+
 def _starte_websocket_modus(poller, uploader, config, log, laeuft_fn, config_pfad=None) -> bool:
     """Versucht WebSocket-Verbindung aufzubauen. Gibt False zurueck wenn nicht moeglich."""
     try:
@@ -459,8 +474,8 @@ def _starte_websocket_modus(poller, uploader, config, log, laeuft_fn, config_pfa
 
         # Periodischer Heartbeat (alle 5 Min, prueft auch force_reimport)
         if jetzt - letzter_heartbeat >= heartbeat_intervall:
-            if _sende_heartbeat(poller, uploader, log, config_pfad):
-                letzter_heartbeat = jetzt
+            ok = _sende_heartbeat(poller, uploader, log, config_pfad)
+            letzter_heartbeat = _heartbeat_takt(jetzt, ok, uploader.letzter_status, heartbeat_intervall)
 
             # Update-Check zusammen mit dem Heartbeat
             try:
